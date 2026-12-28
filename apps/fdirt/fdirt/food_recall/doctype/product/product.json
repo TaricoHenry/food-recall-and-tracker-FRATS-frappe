@@ -1,0 +1,176 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-22 15:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sku",
+  "product_name",
+  "uom",
+  "cb1",
+  "expiry_required",
+  "disabled",
+  "sb1",
+  "description",
+  "storage_notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "sku",
+   "fieldtype": "Data",
+   "label": "SKU",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "product_name",
+   "fieldtype": "Data",
+   "label": "Product name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Select",
+   "options": "Unit\nBag\nBottle\nBox\nCarton\nCase\nCrate\nKg\nLitre\nPallet\nTin",
+   "label": "Unit of measure",
+   "reqd": 1,
+   "in_list_view": 1,
+   "default": "Unit"
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "expiry_required",
+   "fieldtype": "Check",
+   "label": "Expiry date required",
+   "in_list_view": 1,
+   "default": "1"
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Inactive",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "sb1",
+   "fieldtype": "Section Break",
+   "label": "Storage"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "storage_notes",
+   "fieldtype": "Small Text",
+   "label": "Storage notes"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [
+  {
+   "group": "",
+   "link_doctype": "Supplier Batch",
+   "link_fieldname": "product"
+  },
+  {
+   "group": "",
+   "link_doctype": "Stock Balance",
+   "link_fieldname": "product"
+  }
+ ],
+ "modified": "2026-12-23 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Food Recall",
+ "name": "Product",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "Warehouse Staff",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "select": 1
+  },
+  {
+   "role": "Dispatch Staff",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "select": 1
+  },
+  {
+   "role": "Recall Reviewer",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "select": 1,
+   "export": 1
+  },
+  {
+   "role": "Operations Manager",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "select": 1,
+   "create": 1,
+   "delete": 1,
+   "export": 1
+  },
+  {
+   "role": "FDIRT Administrator",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "select": 1,
+   "create": 1,
+   "delete": 1,
+   "export": 1
+  },
+  {
+   "role": "Executive",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "select": 1,
+   "export": 1
+  },
+  {
+   "role": "Records Editor",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "select": 1,
+   "create": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "row_format": "Dynamic",
+ "description": "",
+ "autoname": "PROD-.###",
+ "naming_rule": "Expression (old style)",
+ "title_field": "product_name",
+ "show_title_field_in_link": 1,
+ "search_fields": "sku,product_name"
+}

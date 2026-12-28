@@ -1,0 +1,134 @@
+name: fdirt-frappe
+
+x-app: &app
+  image: fdirt-frappe:latest
+  restart: unless-stopped
+  volumes:
+    - sites:/home/frappe/frappe-bench/sites
+    - logs:/home/frappe/frappe-bench/logs
+    - ./apps/fdirt:/home/frappe/frappe-bench/apps/fdirt # code edits apply after `docker compose restart`
+
+x-after-setup: &after-setup
+  setup: { condition: service_completed_successfully }
+
+services:
+  db:
+    image: mariadb:11.8
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --transaction-isolation=READ-COMMITTED # stock locking depends on this
+      - --innodb-buffer-pool-size=256M
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?copy .env.example to .env first}
+    ports: ["127.0.0.1:${DB_PORT:-3312}:3306"]
+    volumes: ["db:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7.4.5-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
+  setup:
+    <<: *app
+    build: { context: ., dockerfile: docker/Dockerfile }
+    restart: "no"
+    command: ["bash", "/setup.sh"]
+    environment:
+      SITE_NAME: fdirt.localhost
+      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?copy .env.example to .env first}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      LOAD_DEMO: ${LOAD_DEMO:-1}
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+      - ./apps/fdirt:/home/frappe/frappe-bench/apps/fdirt
+      - ./docker/setup.sh:/setup.sh:ro
+      - ./docker/test.sh:/test.sh:ro
+      - ./e2e:/home/frappe/frappe-bench/e2e:ro # read by the check that every requirement has a test
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+
+  backend:
+    <<: *app
+    command: ["/home/frappe/frappe-bench/env/bin/gunicorn", "--chdir=/home/frappe/frappe-bench/sites", "--bind=0.0.0.0:8000",
+      "--threads=8", "--workers=3", "--worker-class=gthread", "--worker-tmp-dir=/dev/shm", "--timeout=120", "--preload", "fdirt.wsgi:application"]
+    environment: {FORWARDED_ALLOW_IPS: "*"} # only our own nginx can reach it; lets HTTPS mark cookies secure
+    depends_on: *after-setup
+
+  frontend:
+    <<: *app
+    command: ["nginx-entrypoint.sh"]
+    environment:
+      BACKEND: backend:8000
+      SOCKETIO: websocket:9000
+      FRAPPE_SITE_NAME_HEADER: fdirt.localhost
+      TRUST_UPSTREAM_FORWARDED_PROTO: "on"
+    ports: ["127.0.0.1:${WEB_PORT:-8002}:8080"]
+    # nginx looks addresses up once, so it must restart whenever these two do.
+    depends_on:
+      backend: {condition: service_started, restart: true}
+      websocket: {condition: service_started, restart: true}
+
+  websocket:
+    <<: *app
+    command: ["node", "/home/frappe/frappe-bench/apps/frappe/socketio.js"]
+    depends_on: *after-setup
+
+  worker:
+    <<: *app
+    command: ["bench", "worker", "--queue", "long,default,short"]
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+      - ./apps/fdirt:/home/frappe/frappe-bench/apps/fdirt
+      - ./backups:/home/frappe/backups # nightly copies land here, outside Docker
+    depends_on: *after-setup
+
+  scheduler:
+    <<: *app
+    command: ["bench", "schedule"]
+    depends_on: *after-setup
+
+  tls:
+    <<: *app
+    user: "0:0"
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        [ -f /certs/fdirt.crt ] || openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj /CN=localhost \
+          -addext subjectAltName=DNS:localhost,DNS:fdirt.localhost -keyout /certs/fdirt.key -out /certs/fdirt.crt
+        exec nginx -g 'daemon off;'
+    volumes:
+      - certs:/certs
+      - ./docker/tls.conf:/etc/nginx/conf.d/frappe.conf:ro
+    ports: ["127.0.0.1:${TLS_PORT:-8402}:8443"]
+    depends_on:
+      frontend: {condition: service_started, restart: true}
+
+  # A second front door that opens the test site, for the browser tests only.
+  test-web:
+    <<: *app
+    profiles: ["test"]
+    restart: "no"
+    command: ["nginx-entrypoint.sh"]
+    environment:
+      BACKEND: backend:8000
+      SOCKETIO: websocket:9000
+      FRAPPE_SITE_NAME_HEADER: test.localhost
+      TRUST_UPSTREAM_FORWARDED_PROTO: "on"
+    ports: ["127.0.0.1:${TEST_PORT:-8412}:8080"]
+
+volumes:
+  db:
+  sites:
+  logs:
+  certs:

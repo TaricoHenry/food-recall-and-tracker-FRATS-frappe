@@ -1,0 +1,90 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-22 15:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "user",
+  "role",
+  "all_locations",
+  "location"
+ ],
+ "fields": [
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "User",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "role",
+   "fieldtype": "Select",
+   "options": "Warehouse Staff\nDispatch Staff\nRecall Reviewer\nOperations Manager\nFDIRT Administrator\nExecutive\nRecords Editor",
+   "label": "Role",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "all_locations",
+   "fieldtype": "Check",
+   "label": "All locations",
+   "in_list_view": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "location",
+   "fieldtype": "Link",
+   "options": "Warehouse Location",
+   "label": "Location",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "set_only_once": 1,
+   "depends_on": "eval:!doc.all_locations"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-22 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Food Recall",
+ "name": "User Access",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "FDIRT Administrator",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "print": 1,
+   "select": 1,
+   "create": 1,
+   "delete": 1,
+   "export": 1
+  },
+  {
+   "role": "Operations Manager",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "select": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "row_format": "Dynamic",
+ "description": "Gives a user one role at one location, or at every location. Without a row here a role gives read access only.",
+ "autoname": "ACC-.####",
+ "naming_rule": "Expression (old style)",
+ "search_fields": "user,role"
+}

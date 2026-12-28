@@ -1,0 +1,41 @@
+{
+ "content": null,
+ "creation": "2026-12-22 15:00:00.000000",
+ "docstatus": 0,
+ "doctype": "Page",
+ "idx": 0,
+ "modified": "2026-12-23 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Food Recall",
+ "name": "batch-trace",
+ "owner": "Administrator",
+ "page_name": "batch-trace",
+ "roles": [
+  {
+   "role": "Warehouse Staff"
+  },
+  {
+   "role": "Dispatch Staff"
+  },
+  {
+   "role": "Recall Reviewer"
+  },
+  {
+   "role": "Operations Manager"
+  },
+  {
+   "role": "FDIRT Administrator"
+  },
+  {
+   "role": "Executive"
+  },
+  {
+   "role": "Records Editor"
+  }
+ ],
+ "script": null,
+ "standard": "Yes",
+ "style": null,
+ "system_page": 0,
+ "title": "Batch Trace"
+}

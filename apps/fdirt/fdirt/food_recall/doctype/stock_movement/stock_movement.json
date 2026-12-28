@@ -1,0 +1,220 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-22 15:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "posted_at",
+  "movement_type",
+  "batch",
+  "product",
+  "quantity",
+  "user",
+  "cb1",
+  "from_location",
+  "from_state",
+  "to_location",
+  "to_state",
+  "sb1",
+  "reference_doctype",
+  "reference_name",
+  "corrects",
+  "reason"
+ ],
+ "fields": [
+  {
+   "fieldname": "posted_at",
+   "fieldtype": "Datetime",
+   "label": "Date and time",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "movement_type",
+   "fieldtype": "Select",
+   "options": "Receipt\nTransfer Sent\nTransfer Received\nTransfer Resolution\nAdjustment\nDispatch\nCustomer Return\nQuarantine\nDamage\nQuarantine Release\nDisposal\nReturn to Supplier",
+   "label": "Movement type",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "batch",
+   "fieldtype": "Link",
+   "options": "Supplier Batch",
+   "label": "Batch",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "product",
+   "fieldtype": "Link",
+   "options": "Product",
+   "label": "Product",
+   "reqd": 1,
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "quantity",
+   "fieldtype": "Float",
+   "label": "Quantity",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "User",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "from_location",
+   "fieldtype": "Link",
+   "options": "Warehouse Location",
+   "label": "Origin",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "from_state",
+   "fieldtype": "Select",
+   "options": "\nGood\nQuarantine\nDamaged\nIn Transit\nDisposed\nReturned to Supplier",
+   "label": "From state",
+   "read_only": 1
+  },
+  {
+   "fieldname": "to_location",
+   "fieldtype": "Link",
+   "options": "Warehouse Location",
+   "label": "Destination",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "to_state",
+   "fieldtype": "Select",
+   "options": "\nGood\nQuarantine\nDamaged\nIn Transit\nDisposed\nReturned to Supplier",
+   "label": "To state",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb1",
+   "fieldtype": "Section Break",
+   "label": "Source"
+  },
+  {
+   "fieldname": "reference_doctype",
+   "fieldtype": "Link",
+   "options": "DocType",
+   "label": "Reference doctype",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference_name",
+   "fieldtype": "Dynamic Link",
+   "options": "reference_doctype",
+   "label": "Reference name",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "corrects",
+   "fieldtype": "Link",
+   "options": "Stock Movement",
+   "label": "Corrects movement",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "Reason",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-22 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Food Recall",
+ "name": "Stock Movement",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "Warehouse Staff",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "select": 1
+  },
+  {
+   "role": "Dispatch Staff",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "select": 1
+  },
+  {
+   "role": "Recall Reviewer",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "select": 1,
+   "export": 1
+  },
+  {
+   "role": "Operations Manager",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "select": 1,
+   "export": 1
+  },
+  {
+   "role": "FDIRT Administrator",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "select": 1,
+   "export": 1
+  },
+  {
+   "role": "Executive",
+   "permlevel": 0,
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "select": 1,
+   "export": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "row_format": "Dynamic",
+ "description": "Append-only stock ledger. Balances are the sum of these rows.",
+ "autoname": "MOV-.########",
+ "naming_rule": "Expression (old style)",
+ "search_fields": "batch,movement_type"
+}

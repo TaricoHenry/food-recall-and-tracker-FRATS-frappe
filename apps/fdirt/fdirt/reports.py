@@ -1,0 +1,154 @@
+"""Recall reports: preview, check against the records, confirm, export."""
+
+import hashlib
+import json
+
+import frappe
+from frappe import _
+from frappe.utils import now_datetime
+
+from fdirt import access, trace
+
+SNAPSHOT_PARTS = ("batch", "product", "supplier", "locations", "receipts", "movements", "dispatches", "outstanding", "cases", "steps", "notes")
+
+
+def build_snapshot(batch: str) -> tuple[dict, str]:
+	data = json.loads(frappe.as_json(trace.build(batch)))
+	compared = {part: data[part] for part in SNAPSHOT_PARTS}
+	return data, hashlib.sha256(json.dumps(compared, sort_keys=True).encode()).hexdigest()
+
+
+def fill(report):
+	"""Take a fresh copy of the records into the report."""
+	data, digest = build_snapshot(report.batch)
+	report.update(
+		{
+			"snapshot": json.dumps(data),
+			"snapshot_hash": digest,
+			"incomplete": 1 if data["missing"] else 0,
+			"missing_sections": "\n".join(data["missing"]),
+			"generated_by": frappe.session.user,
+			"generated_at": now_datetime(),
+			"criteria": _("Batch {0}").format(report.batch) + (f", {report.recall_case}" if report.recall_case else ""),
+		}
+	)
+
+
+def _open(name, action):
+	access.require(access.REPORT_ROLES, None, action)
+	report = frappe.get_doc("Recall Report", name, for_update=True)
+	report.check_permission("read")
+	return report
+
+
+@frappe.whitelist()
+def preview(name: str) -> str:
+	report = frappe.get_doc("Recall Report", name)
+	report.check_permission("read")
+	return render(report)
+
+
+@frappe.whitelist(methods=["POST"])
+def refresh(name: str):
+	report = _open(name, _("refresh a recall report"))
+	if report.status == "Confirmed":
+		frappe.throw(_("A confirmed report is kept as it was. Generate a new one for current figures."))
+	fill(report)
+	report.system_save()
+	return report.name
+
+
+@frappe.whitelist(methods=["POST"])
+def confirm(name: str):
+	"""The report must still match the records at the moment it is confirmed (FR-081)."""
+	report = _open(name, _("confirm a recall report"))
+	if report.status == "Confirmed":
+		frappe.throw(_("Report {0} is already confirmed.").format(name))
+	_data, digest = build_snapshot(report.batch)
+	if digest != report.snapshot_hash:
+		frappe.throw(
+			_("The records have changed since this report was generated. Refresh it, review it again, then confirm."),
+			title=_("Report is out of date"),
+		)
+	report.update({"status": "Confirmed", "confirmed_by": frappe.session.user, "confirmed_at": now_datetime()})
+	report.system_save()
+	return report.name
+
+
+def render(report) -> str:
+	return frappe.render_template(
+		"fdirt/templates/recall_report.html", {"report": report, "d": frappe._dict(json.loads(report.snapshot))}
+	)
+
+
+def make_pdf(report) -> bytes:
+	from frappe.utils.pdf import get_pdf
+
+	html = f"<!DOCTYPE html><html><head><meta charset='utf-8'></head><body>{render(report)}</body></html>"
+	content = get_pdf(html, {"page-size": "A4", "orientation": "Landscape", "margin-top": "12mm", "margin-bottom": "12mm"})
+	if not content or not content.startswith(b"%PDF"):
+		raise frappe.ValidationError(_("The PDF engine returned an unreadable file."))
+	return content
+
+
+@frappe.whitelist(methods=["POST"])
+def export_pdf(name: str):
+	"""Only a finished PDF is recorded as exported. Any failure reaches the user (FR-082, FR-087)."""
+	access.require((*access.REPORT_ROLES, access.EXECUTIVE), None, _("export recall reports"))
+	report = frappe.get_doc("Recall Report", name)
+	report.check_permission("read")
+	if report.status != "Confirmed":
+		frappe.throw(_("Review and confirm the report before exporting it."))
+	try:
+		content = make_pdf(report)
+	except Exception:
+		frappe.log_error(title=f"PDF export failed for {name}")
+		frappe.throw(_("The PDF could not be created, so nothing was exported. The report is unchanged and you can try again."), title=_("Export failed"))
+	report.update({"exported_by": frappe.session.user, "exported_at": now_datetime()})
+	report.system_save()
+	frappe.response["type"] = "pdf"
+	frappe.response["filename"] = f"recall-report-{report.batch}-{report.name}.pdf"
+	frappe.response["filecontent"] = content
+
+
+def log_run(report: str, filters) -> str:
+	"""Record who ran which report, when, and with what criteria (FR-085). Returns that as a line to show."""
+	stamp = now_datetime()
+	criteria = {k: v for k, v in (filters or {}).items() if v not in (None, "", [])}
+	doc = frappe.get_doc(
+		{
+			"doctype": "Report Run",
+			"report": report,
+			"user": frappe.session.user,
+			"run_at": stamp,
+			"criteria": json.dumps(criteria, default=str),
+		}
+	)
+	doc.flags.by_system = True
+	doc.insert(ignore_permissions=True)
+	if getattr(frappe.local, "request", None) and frappe.local.request.method == "GET":
+		frappe.db.commit()  # reads are otherwise rolled back at the end of the request
+	facts = _facts(criteria, stamp)
+	return frappe.utils.escape_html(". ".join(f"{label}: {value}" for label, value in facts.items()) + ".")
+
+
+def _facts(criteria, stamp) -> dict:
+	return {
+		_("Generated by"): frappe.session.user,
+		_("Generated at"): frappe.utils.format_datetime(stamp, "dd MMM yyyy HH:mm"),
+		_("Search criteria"): ", ".join(f"{frappe.unscrub(k)} = {v}" for k, v in criteria.items()) or _("everything"),
+	}
+
+
+@frappe.whitelist()
+def export_query():
+	"""CSV and Excel files start with who made them, when, and from what search (FR-083 to FR-085)."""
+	from frappe.desk import query_report
+
+	form = frappe.local.form_dict
+	if frappe.db.get_value("Report", form.get("report_name"), "module") == "Food Recall":
+		criteria = frappe.parse_json(form.get("filters") or "{}") or {}
+		criteria = {k: v for k, v in criteria.items() if v not in (None, "", [])}
+		form["include_filters"] = 1
+		form["applied_filters"] = frappe._dict(_facts(criteria, now_datetime()))
+	return query_report.export_query()

@@ -1,0 +1,96 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-22 15:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "product",
+  "quantity",
+  "uom",
+  "reserved_qty",
+  "unallocated_qty",
+  "dispatched_qty",
+  "outstanding_qty"
+ ],
+ "fields": [
+  {
+   "fieldname": "product",
+   "fieldtype": "Link",
+   "options": "Product",
+   "label": "Product",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "quantity",
+   "fieldtype": "Float",
+   "label": "Ordered",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Data",
+   "label": "Unit",
+   "read_only": 1,
+   "in_list_view": 1,
+   "fetch_from": "product.uom",
+   "columns": 1
+  },
+  {
+   "fieldname": "reserved_qty",
+   "fieldtype": "Float",
+   "label": "Reserved",
+   "read_only": 1,
+   "in_list_view": 1,
+   "no_copy": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "unallocated_qty",
+   "fieldtype": "Float",
+   "label": "Unallocated",
+   "read_only": 1,
+   "in_list_view": 1,
+   "no_copy": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "dispatched_qty",
+   "fieldtype": "Float",
+   "label": "Dispatched",
+   "read_only": 1,
+   "in_list_view": 1,
+   "no_copy": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "outstanding_qty",
+   "fieldtype": "Float",
+   "label": "Outstanding",
+   "read_only": 1,
+   "in_list_view": 1,
+   "no_copy": 1,
+   "columns": 2
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-23 12:10:00.000000",
+ "modified_by": "Administrator",
+ "module": "Food Recall",
+ "name": "Customer Order Line",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "row_format": "Dynamic",
+ "description": "",
+ "istable": 1,
+ "editable_grid": 1
+}

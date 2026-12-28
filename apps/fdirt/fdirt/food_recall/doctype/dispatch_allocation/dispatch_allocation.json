@@ -1,0 +1,79 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-22 15:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "order_line",
+  "product",
+  "batch",
+  "location",
+  "quantity",
+  "suggested_batch"
+ ],
+ "fields": [
+  {
+   "fieldname": "order_line",
+   "fieldtype": "Data",
+   "label": "Order line",
+   "reqd": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "product",
+   "fieldtype": "Link",
+   "options": "Product",
+   "label": "Product",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "batch",
+   "fieldtype": "Link",
+   "options": "Supplier Batch",
+   "label": "Batch",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "location",
+   "fieldtype": "Link",
+   "options": "Warehouse Location",
+   "label": "Location",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "quantity",
+   "fieldtype": "Float",
+   "label": "Quantity",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "suggested_batch",
+   "fieldtype": "Link",
+   "options": "Supplier Batch",
+   "label": "Batch suggested by the system",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-22 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Food Recall",
+ "name": "Dispatch Allocation",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "row_format": "Dynamic",
+ "description": "",
+ "istable": 1,
+ "editable_grid": 1
+}

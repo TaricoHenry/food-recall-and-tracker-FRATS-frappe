@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+.DS_Store
+*.egg-info/
+backups/
+node_modules/
+test-results/

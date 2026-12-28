@@ -1,0 +1,65 @@
+{%- macro n(v) -%}{%- set f = (v or 0)|float -%}{{ f|int if f == f|int else f }}{%- endmacro -%}
+{%- macro day(v) -%}{{ frappe.utils.format_date(v, "dd MMM yyyy") if v else "—" }}{%- endmacro -%}
+{%- macro at(v) -%}{{ frappe.utils.format_datetime(v, "dd MMM yyyy HH:mm") if v else "—" }}{%- endmacro -%}
+{%- macro empty(cols, text) -%}<tr><td colspan="{{ cols }}" class="none">{{ text }}</td></tr>{%- endmacro -%}
+<style>
+.rr{font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#1c2430;background:#fff;padding:4px}
+.rr h1{font-size:22px;margin:0 0 4px;color:#1c2430}.rr h2{font-size:14px;margin:20px 0 6px;color:#1c2430}
+.rr p{margin:2px 0}.rr .muted,.rr .none{color:#5b6573}
+.rr table{width:100%;border-collapse:collapse;margin:0}.rr thead{display:table-header-group}.rr tr{page-break-inside:avoid}
+.rr th{font-size:11px;text-align:left;color:#5b6573;border-bottom:1.5px solid #1c2430;padding:5px 8px 5px 0;font-weight:bold}
+.rr td{border-bottom:1px solid #dde2e8;padding:5px 8px 5px 0;vertical-align:top}.rr .r{text-align:right}
+.rr .facts td{width:25%;border:0;padding:4px 10px 4px 0}.rr .facts b{display:block;font-size:11px;color:#5b6573;font-weight:normal}
+.rr .warn{border:1.5px solid #b42318;color:#8a1c13;background:#fff4f2;padding:10px 12px;margin:12px 0}
+.rr .warn ul{margin:4px 0 0 18px;padding:0}
+</style>
+<div class="rr">
+	<h1>{{ _("Recall report") }}: {{ (d.product.product_name if d.product else _("Unknown product"))|e }}, {{ d.batch.batch_code|e }}</h1>
+	<p class="muted">{{ report.name }} · {{ _("Generated") }} {{ at(report.generated_at) }} {{ _("by") }} {{ report.generated_by|e }} · {{ _("Criteria") }}: {{ report.criteria|e }}
+	{%- if report.status == "Confirmed" %} · {{ _("Confirmed") }} {{ at(report.confirmed_at) }} {{ _("by") }} {{ report.confirmed_by|e }}{% else %} · {{ _("Draft, not yet confirmed") }}{% endif %}</p>
+
+	{% if d.missing %}
+	<div class="warn"><strong>{{ _("INCOMPLETE. These records are missing or don't agree:") }}</strong>
+		<ul>{% for gap in d.missing %}<li>{{ gap|e }}</li>{% endfor %}</ul></div>
+	{% endif %}
+
+	<table class="facts">
+		<tr><td><b>{{ _("Supplier") }}</b>{{ (d.supplier.supplier_name if d.supplier else _("Missing"))|e }} ({{ d.batch.supplier }})</td>
+			<td><b>{{ _("Product") }}</b>{{ (d.product.product_name if d.product else _("Missing"))|e }} ({{ (d.product.sku if d.product else d.batch.product)|e }})</td>
+			<td><b>{{ _("Batch") }}</b>{{ d.batch.name }}, {{ _("code") }} {{ d.batch.batch_code|e }}</td>
+			<td><b>{{ _("Batch status") }}</b>{{ d.batch.status }}</td></tr>
+		<tr><td><b>{{ _("Expiry date") }}</b>{{ day(d.batch.expiry_date) }}</td>
+			<td><b>{{ _("Best-before date") }}</b>{{ day(d.batch.best_before_date) }}</td>
+			<td><b>{{ _("Remaining on hand") }}</b>{{ n(d.totals.on_hand) }}{% if d.totals.in_transit %} + {{ n(d.totals.in_transit) }} {{ _("in transit") }}{% endif %} {{ (d.product.uom if d.product else "")|e }}</td>
+			<td><b>{{ _("Sent to customers") }}</b>{{ n(d.totals.dispatched) }}, {{ d.customers_affected }} {{ _("customer(s)") }}</td></tr>
+	</table>
+
+	<h2>{{ _("Remaining stock by location") }}</h2>
+	<table><thead><tr><th>{{ _("Location") }}</th><th>{{ _("Status") }}</th><th class="r">{{ _("On hand") }}</th><th class="r">{{ _("Available") }}</th><th class="r">{{ _("Withheld") }}</th><th class="r">{{ _("Quarantined") }}</th><th class="r">{{ _("Damaged") }}</th><th class="r">{{ _("In transit") }}</th><th class="r">{{ _("Disposed or returned") }}</th></tr></thead><tbody>
+	{% for r in d.locations %}<tr><td>{{ r.location_name|e }}</td><td>{{ r.status }}</td><td class="r">{{ n(r.on_hand) }}</td><td class="r">{{ n(r.available) }}</td><td class="r">{{ n(r.withheld) }}</td><td class="r">{{ n(r.quarantined) }}</td><td class="r">{{ n(r.damaged) }}</td><td class="r">{{ n(r.in_transit) }}</td><td class="r">{{ n((r.disposed or 0) + (r.returned_to_supplier or 0)) }}</td></tr>
+	{% else %}{{ empty(9, _("No stock is recorded.")) }}{% endfor %}</tbody></table>
+
+	<h2>{{ _("Customers and orders already supplied") }}</h2>
+	<table><thead><tr><th>{{ _("Customer") }}</th><th>{{ _("Order") }}</th><th>{{ _("Dispatch") }}</th><th>{{ _("Date") }}</th><th>{{ _("Sent from") }}</th><th>{{ _("Order status") }}</th><th class="r">{{ _("Quantity") }}</th><th class="r">{{ _("Returned") }}</th></tr></thead><tbody>
+	{% for r in d.dispatches %}<tr><td>{{ (r.customer_name or _("Missing"))|e }} ({{ r.customer }})</td><td>{{ r.customer_order }}</td><td>{{ r.dispatch }}</td><td>{{ day(r.dispatch_date) }}</td><td>{{ r.location_name|e }}</td><td>{{ r.order_status or _("Missing") }}</td><td class="r">{{ n(r.quantity) }}</td><td class="r">{{ n(r.returned) }}</td></tr>
+	{% else %}{{ empty(8, _("No dispatches are recorded for this batch.")) }}{% endfor %}</tbody></table>
+
+	<h2>{{ _("Outstanding orders to reallocate (not delivered)") }}</h2>
+	<table><thead><tr><th>{{ _("Customer") }}</th><th>{{ _("Order") }}</th><th>{{ _("Delivery date") }}</th><th>{{ _("Reserved at") }}</th><th>{{ _("Order status") }}</th><th class="r">{{ _("Reserved") }}</th></tr></thead><tbody>
+	{% for r in d.outstanding %}<tr><td>{{ (r.customer_name or _("Missing"))|e }} ({{ r.customer }})</td><td>{{ r.customer_order }}</td><td>{{ day(r.delivery_date) }}</td><td>{{ r.location_name|e }}</td><td>{{ r.order_status }}</td><td class="r">{{ n(r.quantity) }}</td></tr>
+	{% else %}{{ empty(6, _("No open order is holding stock from this batch.")) }}{% endfor %}</tbody></table>
+
+	<h2>{{ _("Movement history") }}</h2>
+	<table><thead><tr><th>{{ _("When") }}</th><th>{{ _("Type") }}</th><th class="r">{{ _("Quantity") }}</th><th>{{ _("From") }}</th><th>{{ _("To") }}</th><th>{{ _("Record") }}</th><th>{{ _("User") }}</th></tr></thead><tbody>
+	{% for r in d.movements %}<tr><td>{{ at(r.posted_at) }}</td><td>{{ r.movement_type }}</td><td class="r">{{ n(r.quantity) }}</td><td>{% if r.from_location %}{{ r.from_location_name|e }}, {{ r.from_state|lower }}{% else %}{{ _("Outside") }}{% endif %}</td><td>{% if r.to_location %}{{ r.to_location_name|e }}, {{ r.to_state|lower }}{% else %}{{ _("Outside") }}{% endif %}</td><td>{{ r.reference_name }}</td><td>{{ r.user|e }}</td></tr>
+	{% else %}{{ empty(7, _("Missing. No movements are recorded for this batch.")) }}{% endfor %}</tbody></table>
+
+	<h2>{{ _("Recall decisions") }}</h2>
+	<table><thead><tr><th>{{ _("When") }}</th><th>{{ _("Case") }}</th><th>{{ _("Action") }}</th><th>{{ _("Location") }}</th><th>{{ _("User") }}</th><th>{{ _("Reason and evidence") }}</th></tr></thead><tbody>
+	{% for r in d.steps %}<tr><td>{{ at(r.decided_at) }}</td><td>{{ r.recall_case }}</td><td>{{ r.action }}</td><td>{{ (r.location_name or "")|e }}</td><td>{{ r.user|e }}</td><td>{{ (r.reason or "")|e }}{% if r.evidence %} {{ _("Evidence") }}: {{ r.evidence|e }}{% endif %}</td></tr>
+	{% else %}{{ empty(6, _("This batch has not been flagged.")) }}{% endfor %}</tbody></table>
+
+	<h2>{{ _("Investigation notes") }}</h2>
+	<table><tbody>{% for r in d.notes %}<tr><td style="width:24%">{{ at(r.written_at) }}<br>{{ r.written_by|e }}</td><td>{{ r.note|e }}</td></tr>
+	{% else %}{{ empty(2, _("No notes.")) }}{% endfor %}</tbody></table>
+</div>
